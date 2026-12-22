@@ -32,6 +32,7 @@ async function connect(token: string) {
   await client.connect(new StreamableHTTPClientTransport(new URL("http://t/mcp"), {
     requestInit: { headers: { authorization: `Bearer ${token}` } }, fetch: fetchToRoute as typeof fetch,
   }));
+  await client.listTools(); // makes the client validate every result against its output schema, as real clients do
   clients.push(client);
   return client;
 }

@@ -17,7 +17,7 @@ const restaurant = z.looseObject({
 const cart = z.looseObject({
   restaurant: restaurant.nullable(),
   items: z.array(z.object({ dish_id: z.string(), name: z.string(), quantity: z.number(), unit_price: z.number(), line_total: z.number() })),
-  subtotal: z.number(), delivery_fee: z.number(), total: z.number(), eta_minutes: z.number().nullable(),
+  subtotal: z.number(), delivery_fee: z.number(), total: z.number(), eta_minutes: z.number().nullable(), prep_minutes: z.number(),
 });
 const order = z.looseObject({
   order_id: z.string(), status: z.enum(["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]),
