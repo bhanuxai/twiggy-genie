@@ -1,0 +1,64 @@
+// Genie with a scripted model, over the real MCP tools and an in-process database.
+import { before, test } from "node:test";
+import assert from "node:assert/strict";
+import { eq } from "drizzle-orm";
+import { setupTestDb } from "./db";
+import type { LLM, Message, ToolCall } from "../src/lib/genie/llm";
+
+let db: Awaited<ReturnType<typeof setupTestDb>>;
+let runGenie: typeof import("../src/lib/genie/agent").runGenie;
+let schema: typeof import("../src/db/schema");
+
+before(async () => {
+  db = await setupTestDb();
+  ({ runGenie } = await import("../src/lib/genie/agent"));
+  schema = await import("../src/db/schema");
+});
+
+async function newUser() {
+  const [u] = await db.insert(schema.users).values({ email: `${crypto.randomUUID()}@t.local`, city: "Bengaluru", diet: "veg", allergens: ["peanut"] }).returning();
+  return u;
+}
+
+const call = (name: string, args: object = {}): ToolCall => ({ id: crypto.randomUUID(), type: "function", function: { name, arguments: JSON.stringify(args) } });
+
+function scripted(...calls: ToolCall[][]) {
+  const seen: { messages: Message[]; tools: string[] }[] = [];
+  const llm: LLM = async (messages, tools) => {
+    seen.push({ messages: structuredClone(messages), tools: tools.map((t) => t.function.name) });
+    const next = calls[seen.length - 1];
+    return next ? { content: null, tool_calls: next } : { content: "Done" };
+  };
+  return { llm, seen };
+}
+
+test("model never gets place_order, and can't place an order by calling it anyway", async () => {
+  const user = await newUser();
+  const { llm, seen } = scripted([call("search_restaurants", { query: null, max_price: 300 })], [call("place_order", { confirmation_id: "x" })]);
+  const events: any[] = [];
+  await runGenie(user, [{ role: "user", content: "lunch" }], (e) => events.push(e), llm);
+  assert.equal(seen[0].tools.length, 7);
+  assert.ok(!seen[0].tools.includes("place_order"));
+  const ends = events.filter((e) => e.type === "tool_end");
+  assert.deepEqual(ends.map((e) => e.ok), [true, false]);
+  assert.equal((await db.select().from(schema.orders).where(eq(schema.orders.userId, user.id))).length, 0);
+});
+
+test("preview goes to the app with its id, but the model never sees the id or descriptions", async () => {
+  const user = await newUser();
+  const svc = await import("../src/lib/commerce/service");
+  const [found] = await svc.searchRestaurants(user, {});
+  const { llm, seen } = scripted(
+    [call("get_menu", { restaurant_id: found.id })],
+    [call("add_to_cart", { dish_id: found.matching_dishes[0].id, quantity: 1 })],
+    [call("preview_order")],
+  );
+  const events: any[] = [];
+  await runGenie(user, [{ role: "user", content: "order it" }], (e) => events.push(e), llm);
+  const preview = events.find((e) => e.type === "preview").preview;
+  assert.match(preview.confirmation_id, /^conf_/);
+  const toModel = JSON.stringify(seen.at(-1)!.messages);
+  assert.ok(!toModel.includes(preview.confirmation_id));
+  assert.ok(!toModel.includes("description_untrusted"));
+  assert.ok(events.some((e) => e.type === "cart_changed"));
+});

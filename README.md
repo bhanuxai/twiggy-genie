@@ -42,6 +42,10 @@ Claude Desktop (`claude_desktop_config.json`), through the `mcp-remote` bridge:
 
 Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
 
+## Genie settings
+
+`GROQ_API_KEY` is required. `GROQ_MODEL` (default `openai/gpt-oss-120b`) and `LLM_BASE_URL` can point it at another model or OpenAI-compatible provider.
+
 ## Test logins
 
 _Added once the live link is up._
@@ -50,15 +54,15 @@ _Added once the live link is up._
 
 | Item | Status |
 |---|---|
-| M1 Auth and profile | Signup, login, profile API done; web screens pending |
+| M1 Auth and profile | Signup, login and food profile, API and web screens |
 | M2 Commerce API | Search with filters and ETA, menus, cart, preview/place/track/cancel, time-based status simulator. Seeded from the AccioJob dataset (120 restaurants, 3,000 dishes) |
 | M3 MCP server | `/mcp`, Streamable HTTP (stateless, JSON responses), bearer token per user, 8 tools with typed input and output schemas. Tested with the official MCP client |
-| M4 Genie agent | Pending |
+| M4 Genie agent | Web chat that calls the tools through an MCP client. The model never gets `place_order`: only the Confirm button places an order |
 | M5 Guardrails in code | Diet, allergen, closed restaurant, ₹2,000 re-confirm and confirmation-id checks in `src/lib/commerce`. Unit tested |
 | M6 Evals | Pending |
-| G1 Streaming tool trace | Pending |
+| G1 Streaming tool trace | Each tool call streams into the chat with its arguments and result |
 | G2 Preference memory | Pending |
-| G3 Live order tracking | Pending |
+| G3 Live order tracking | Order card refreshes every 5 seconds |
 
 ## REST API
 
@@ -92,3 +96,4 @@ _Added on day 5._
 | 22 Dec | Claude | Commerce service, guardrails, status simulator, REST routes, unit tests | |
 | 22 Dec | Claude | Dataset loader, opening hours, PGlite test harness | |
 | 22 Dec | Claude | MCP server and tool schemas, MCP client tests | |
+| 22 Dec | Claude | Genie agent loop, streaming chat API, web screens, agent tests | |

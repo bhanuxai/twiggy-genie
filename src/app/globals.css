@@ -1,0 +1,31 @@
+:root { color-scheme: light dark; --accent: #d9480f; --line: #8884; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, sans-serif; margin: 0; }
+main { max-width: 980px; margin: 0 auto; padding: 16px; }
+header, .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+h1 { color: var(--accent); font-size: 1.4rem; }
+h2 { font-size: 1rem; margin-top: 0; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+@media (max-width: 720px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.narrow { max-width: 360px; margin: 40px auto; }
+.narrow input, .narrow button { display: block; width: 100%; margin-bottom: 8px; }
+input, select, button { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); }
+button { background: var(--accent); color: #fff; border: 0; cursor: pointer; margin-right: 6px; }
+button:disabled { opacity: .5; cursor: default; }
+button.ghost { background: none; color: inherit; border: 1px solid var(--line); }
+.row input { flex: 1; min-width: 0; }
+label { display: block; margin: 8px 0; }
+label input, label select { display: block; width: 100%; }
+label.check input { display: inline; width: auto; }
+.chat { height: 55vh; overflow-y: auto; }
+.user { text-align: right; }
+.bubble { display: inline-block; text-align: left; white-space: pre-wrap; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); margin: 6px 0; }
+.user .bubble { background: var(--accent); color: #fff; border: 0; }
+.step { font-size: .85rem; margin: 2px 0; }
+.step code { overflow-wrap: anywhere; }
+.muted { opacity: .65; }
+.bad { color: #e03131; }
+.confirm { border: 2px solid var(--accent); }
+.status { font-size: 1.2rem; font-weight: 700; }
+ul { padding-left: 18px; }
