@@ -80,6 +80,7 @@ export const orders = pgTable("orders", {
   restaurantId: text("restaurant_id").notNull().references(() => restaurants.id),
   total: integer("total").notNull(),
   etaMinutes: integer("eta_minutes").notNull(),
+  prepMinutes: integer("prep_minutes").notNull().default(15), // longest prep time in the order
   placedAt: timestamp("placed_at", { withTimezone: true }).notNull().defaultNow(),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
 }, (t) => [index("orders_user_idx").on(t.userId)]);

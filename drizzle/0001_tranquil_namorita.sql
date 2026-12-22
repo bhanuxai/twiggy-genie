@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD COLUMN "prep_minutes" integer DEFAULT 15 NOT NULL;
