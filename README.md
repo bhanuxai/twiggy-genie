@@ -59,9 +59,9 @@ _Added once the live link is up._
 | M3 MCP server | `/mcp`, Streamable HTTP (stateless, JSON responses), bearer token per user, 8 tools with typed input and output schemas. Tested with the official MCP client |
 | M4 Genie agent | Web chat that calls the tools through an MCP client. The model never gets `place_order`: only the Confirm button places an order |
 | M5 Guardrails in code | Diet, allergen, closed restaurant, ₹2,000 re-confirm and confirmation-id checks in `src/lib/commerce`. Unit tested |
-| M6 Evals | Pending |
+| M6 Evals | `npm run eval` runs the sample requests against the live site and writes `eval/RESULTS.md`. Not run yet |
 | G1 Streaming tool trace | Each tool call streams into the chat with its arguments and result |
-| G2 Preference memory | Pending |
+| G2 Preference memory | Genie sees what you ordered in your last 3 orders |
 | G3 Live order tracking | Order card refreshes every 5 seconds |
 
 ## REST API
@@ -86,7 +86,7 @@ Set `ENFORCE_OPEN_HOURS=true` to also block orders outside a restaurant's `open_
 
 ## Eval results
 
-_Added on day 5._
+Run `npm run eval` (set `LIMIT=25` for the minimum). It is resumable if the model rate limit stops it.
 
 ## AI usage log
 
@@ -97,3 +97,4 @@ _Added on day 5._
 | 22 Dec | Claude | Dataset loader, opening hours, PGlite test harness | |
 | 22 Dec | Claude | MCP server and tool schemas, MCP client tests | |
 | 22 Dec | Claude | Genie agent loop, streaming chat API, web screens, agent tests | |
+| 22 Dec | Claude | Eval script and scorer, preference memory | |

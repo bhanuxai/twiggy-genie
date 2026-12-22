@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx scripts/seed.ts",
+    "eval": "tsx scripts/eval.ts",
     "test": "tsx --test tests/*.test.ts",
     "prebuild": "tsx scripts/seed.ts --soft"
   },

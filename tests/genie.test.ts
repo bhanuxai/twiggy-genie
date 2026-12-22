@@ -62,3 +62,17 @@ test("preview goes to the app with its id, but the model never sees the id or de
   assert.ok(!toModel.includes("description_untrusted"));
   assert.ok(events.some((e) => e.type === "cart_changed"));
 });
+
+test("past orders are remembered for that user only", async () => {
+  const user = await newUser();
+  const svc = await import("../src/lib/commerce/service");
+  const [found] = await svc.searchRestaurants(user, {});
+  const dish = found.matching_dishes[0];
+  await svc.addToCart(user, dish.id, 1);
+  await svc.placeOrder(user, (await svc.previewOrder(user)).confirmation_id);
+  for (const [who, remembered] of [[user, true], [await newUser(), false]] as const) {
+    const { llm, seen } = scripted();
+    await runGenie(who, [{ role: "user", content: "hi" }], () => {}, llm);
+    assert.equal((seen[0].messages[0].content as string).includes(`They ordered before: ${dish.name}`), remembered);
+  }
+});
