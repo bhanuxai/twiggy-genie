@@ -2,6 +2,10 @@
 // Genie web app: login, food profile, chat with a live tool trace, cart, confirm and order tracking.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Bike, CakeSlice, Check, Clock, Coffee, CookingPot, CupSoda, Drumstick, Egg, Fish, Flame, House, IceCreamCone, LoaderCircle, LogOut, MapPin, Minus,
+  PartyPopper, Pizza, Plus, ReceiptText, Salad, Sandwich, Search, Send, ShoppingBag, Soup, Sparkles, Star, ThumbsUp, Utensils, Wheat, X, XCircle,
+} from "lucide-react";
 
 type Step = { name: string; args: unknown; ok?: boolean; summary?: string };
 type Chat = { role: "user" | "assistant"; content: string; notes?: string; steps?: Step[]; dishes?: any[]; error?: boolean };
@@ -10,16 +14,43 @@ const LABELS: Record<string, string> = {
   search_restaurants: "Searching restaurants", get_menu: "Reading the menu", add_to_cart: "Adding to cart", view_cart: "Checking your cart",
   preview_order: "Preparing your order", track_order: "Tracking your order", cancel_order: "Cancelling your order", place_order: "Placing order",
 };
-const IDEAS = ["🌶️ Something spicy under ₹300", "⚡ Dinner in 30 minutes", "🍛 Biryani for two", "🍰 A dessert under ₹150", "🥗 Something light for lunch"];
+const IDEAS = [
+  { text: "Something spicy under ₹300", Icon: Flame }, { text: "Dinner in 30 minutes", Icon: Clock }, { text: "Biryani for two", Icon: CookingPot },
+  { text: "A dessert under ₹150", Icon: CakeSlice }, { text: "Something light for lunch", Icon: Salad },
+];
 const STAGES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
-const STAGE_ICONS = ["🧾", "👍", "🍳", "🛵", "🎉"];
+const STAGE_ICONS = [ReceiptText, ThumbsUp, CookingPot, Bike, PartyPopper];
+const CATEGORIES = [
+  { q: "", label: "All", Icon: Utensils }, { q: "biryani", label: "Biryani", Icon: CookingPot }, { q: "pizza", label: "Pizza", Icon: Pizza },
+  { q: "burger", label: "Burgers", Icon: Sandwich }, { q: "chicken", label: "Chicken", Icon: Drumstick }, { q: "noodle", label: "Noodles", Icon: Soup },
+  { q: "dosa", label: "Dosa", Icon: Wheat }, { q: "cake", label: "Cakes", Icon: CakeSlice },
+];
+const FOOD_ICONS: [RegExp, typeof Utensils][] = [
+  [/biryani|curry|dal|paneer/, CookingPot], [/pizza/, Pizza], [/burger|sandwich|roll|wrap/, Sandwich], [/noodle|soup|ramen/, Soup], [/cake|brownie|pastry/, CakeSlice],
+  [/ice|kulfi/, IceCreamCone], [/coffee|chai|tea/, Coffee], [/lassi|juice|shake|soda/, CupSoda], [/salad|bowl/, Salad], [/chicken|kebab|mutton/, Drumstick],
+  [/fish|prawn/, Fish], [/egg|omelette/, Egg], [/dosa|idli|naan|roti|paratha|rice/, Wheat],
+];
 
-function emoji(name: string) {
-  const n = name.toLowerCase();
-  const found = [["biryani", "🍛"], ["pizza", "🍕"], ["burger", "🍔"], ["noodle", "🍜"], ["dosa", "🥞"], ["idli", "🍥"], ["cake", "🍰"], ["ice", "🍨"], ["jamun", "🍮"],
-    ["rice", "🍚"], ["chicken", "🍗"], ["fish", "🐟"], ["prawn", "🍤"], ["egg", "🍳"], ["paneer", "🧀"], ["naan", "🫓"], ["roti", "🫓"], ["paratha", "🫓"],
-    ["coffee", "☕"], ["chai", "🫖"], ["lassi", "🥤"], ["juice", "🧃"], ["salad", "🥗"], ["soup", "🥣"], ["roll", "🌯"], ["chaat", "🥙"]].find(([k]) => n.includes(k));
-  return found?.[1] ?? "🍽️";
+function FoodArt({ name }: { name: string }) {
+  const Icon = FOOD_ICONS.find(([re]) => re.test(name.toLowerCase()))?.[1] ?? Utensils;
+  const tone = [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 4;
+  return <span className={`art tone${tone}`} aria-hidden><Icon size={26} /></span>;
+}
+
+function DishCard({ d, onAdd }: { d: any; onAdd: (d: any) => void }) {
+  return (
+    <article className="dish">
+      <FoodArt name={d.name} />
+      <b><span className={d.veg && !d.egg ? "mark veg" : "mark"} title={d.veg && !d.egg ? "Veg" : d.egg ? "Contains egg" : "Non-veg"} />{d.name}</b>
+      <small className="muted">{d.restaurant}</small>
+      <small className="meta">
+        <Star size={13} /> {d.rating}
+        {d.eta && <><Clock size={13} /> {d.eta} min</>}
+        {d.spice > 2 && <><Flame size={13} /> Spicy</>}
+      </small>
+      <div className="row"><b>₹{d.price}</b><button onClick={() => onAdd(d)}><Plus size={15} /> Add</button></div>
+    </article>
+  );
 }
 
 async function api(path: string, method = "GET", body?: unknown) {
@@ -32,16 +63,12 @@ async function api(path: string, method = "GET", body?: unknown) {
 export default function Home() {
   const [user, setUser] = useState<any>(undefined);
   useEffect(() => { api("/api/me").then((d) => setUser(d.user)).catch(() => setUser(null)); }, []);
-  return (
-    <main>
-      <header>
-        <h1><span aria-hidden>🧞</span> Twiggy Genie</h1>
-        {user && <button className="ghost" onClick={async () => { await api("/api/auth/logout", "POST"); setUser(null); }}>Log out</button>}
-      </header>
-      {user === undefined ? <p className="dots" aria-label="Loading"><i /><i /><i /></p> : user === null ? <Login onDone={setUser} /> : <App user={user} onUser={setUser} />}
-    </main>
-  );
+  if (user === undefined) return <p className="boot"><LoaderCircle className="spin" size={32} aria-label="Loading" /></p>;
+  if (user === null) return <Login onDone={setUser} />;
+  return <App user={user} onUser={setUser} />;
 }
+
+const Brand = () => <a className="brand" href="#home"><img src="/3d/genie.webp" alt="" />Twiggy Genie</a>;
 
 function Login({ onDone }: { onDone: (u: any) => void }) {
   const [signup, setSignup] = useState(false);
@@ -53,17 +80,27 @@ function Login({ onDone }: { onDone: (u: any) => void }) {
     catch (err) { setMessage((err as Error).message); }
   }
   return (
-    <form className="card narrow" onSubmit={submit}>
-      <div className="hero" aria-hidden>🍛🧞🍕</div>
-      <h2>{signup ? "Create your account" : "Hungry? Log in"}</h2>
-      <p className="muted">Tell Genie what you feel like. It finds food that fits your diet, allergies and budget.</p>
-      {signup && <input name="name" placeholder="Name" aria-label="Name" />}
-      <input name="email" type="email" placeholder="Email" aria-label="Email" required />
-      <input name="password" type="password" placeholder="Password (8+ characters)" aria-label="Password" minLength={signup ? 8 : 1} required />
-      <button>{signup ? "Sign up" : "Log in"}</button>
-      <button type="button" className="ghost" onClick={() => { setSignup(!signup); setMessage(""); }}>{signup ? "I have an account" : "New here? Sign up"}</button>
-      {message && <p className="bad">{message}</p>}
-    </form>
+    <main className="login">
+      <section>
+        <Brand />
+        <h1>Good food, one message away</h1>
+        <p className="muted">Tell Genie what you feel like. It finds food that fits your diet, allergies and budget.</p>
+        <div className="stage">
+          <img className="p1" src="/3d/chef.webp" alt="3D chef holding a covered dish" />
+          <img className="p2" src="/3d/rider.webp" alt="3D delivery rider on a scooter" />
+          <img className="p3" src="/3d/diner.webp" alt="3D person holding a bowl of food" />
+        </div>
+      </section>
+      <form className="card" onSubmit={submit}>
+        <h2>{signup ? "Create your account" : "Log in"}</h2>
+        {signup && <input name="name" placeholder="Name" aria-label="Name" />}
+        <input name="email" type="email" placeholder="Email" aria-label="Email" required />
+        <input name="password" type="password" placeholder="Password (8+ characters)" aria-label="Password" minLength={signup ? 8 : 1} required />
+        <button>{signup ? "Sign up" : "Log in"}</button>
+        <button type="button" className="ghost" onClick={() => { setSignup(!signup); setMessage(""); }}>{signup ? "I have an account" : "New here? Sign up"}</button>
+        {message && <p className="bad">{message}</p>}
+      </form>
+    </main>
   );
 }
 
@@ -82,8 +119,8 @@ function Profile({ user, onUser }: { user: any; onUser: (u: any) => void }) {
     } catch (err) { setMessage((err as Error).message); }
   }
   return (
-    <details className="card" open={!user.city}>
-      <summary>Food profile: {user.city || "pick your city"} · {user.diet} · ₹{user.defaultBudget}</summary>
+    <details id="profile" className="card" open={!user.city}>
+      <summary><MapPin size={16} /> {user.city || "Pick your city"} · {user.diet} · ₹{user.defaultBudget} budget</summary>
       <form onSubmit={save}>
         <label>City
           <select name="city" defaultValue={user.city} required>
@@ -113,10 +150,31 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
   const [highOk, setHighOk] = useState(false);
   const [problem, setProblem] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState("home");
+  const [query, setQuery] = useState("");
+  const [places, setPlaces] = useState<any[] | null>(null);
+
+  // The address bar holds the page (#home or #genie), so the browser's back button works.
+  useEffect(() => {
+    const read = () => setTab(location.hash === "#genie" ? "genie" : "home");
+    read(); window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+
+  useEffect(() => {
+    let stale = false;
+    setPlaces(null);
+    const t = setTimeout(() => {
+      api(`/api/restaurants?limit=12&query=${encodeURIComponent(query)}`)
+        .then((d) => { if (!stale) setPlaces(d.restaurants); })
+        .catch((err) => { if (!stale) { setPlaces([]); setProblem(err.message); } });
+    }, 250);
+    return () => { stale = true; clearTimeout(t); };
+  }, [query, user]);
 
   const loadCart = useCallback(() => api("/api/cart").then(setCart).catch(() => {}), []);
   useEffect(() => { loadCart(); }, [loadCart]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [chat]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [chat, tab]);
 
   // Live tracking: refresh until the order is finished.
   useEffect(() => {
@@ -187,23 +245,68 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
     setChat((c) => [...c, { role: "assistant", content: `Order placed. Total ₹${o.total}.`, notes: `order_id=${o.order_id}` }]);
   });
 
+  const count = cart?.items?.reduce((n: number, i: any) => n + i.quantity, 0) ?? 0;
   return (
-    <div className="grid">
+    <>
+      <nav>
+        <Brand />
+        <label className="search"><Search size={17} />
+          <input value={query} onChange={(e) => { setQuery(e.target.value); location.hash = "home"; }} placeholder="Search dishes or restaurants" aria-label="Search dishes or restaurants" />
+        </label>
+        <a href="#home" className={tab === "home" ? "tab on" : "tab"}><House size={18} /><span>Home</span></a>
+        <a href="#genie" className={tab === "genie" ? "tab on" : "tab"}><Sparkles size={18} /><span>Ask Genie</span></a>
+        <button className="tab" onClick={() => document.getElementById("cart")?.scrollIntoView({ behavior: "smooth" })}>
+          <ShoppingBag size={18} /><span>Cart</span>{count > 0 && <em key={count}>{count}</em>}
+        </button>
+        <button className="tab" aria-label="Log out" title="Log out" onClick={async () => { await api("/api/auth/logout", "POST"); onUser(null); }}><LogOut size={18} /></button>
+      </nav>
+    <main className="grid">
       <section>
         <Profile user={user} onUser={onUser} />
+        {tab === "home" ? (
+          <div className="page" key="home">
+            <div className="banner">
+              <div>
+                <h1>Hungry, {user.name?.split(" ")[0] || "friend"}?</h1>
+                <p>Browse below, or let Genie pick something that suits you.</p>
+                <a className="cta" href="#genie"><Sparkles size={17} /> Ask Genie</a>
+              </div>
+              <img src="/3d/rider.webp" alt="3D delivery rider on a scooter" />
+            </div>
+            <div className="cats">
+              {CATEGORIES.map(({ q, label, Icon }) => (
+                <button key={label} className={query === q ? "cat on" : "cat"} onClick={() => setQuery(q)}><span><Icon size={24} /></span>{label}</button>
+              ))}
+            </div>
+            {places === null ? <div className="dishgrid">{[0, 1, 2, 3, 4, 5].map((n) => <div key={n} className="skeleton" />)}</div>
+              : !places.length ? <div className="empty"><img src="/3d/chef.webp" alt="" /><p>Nothing open matches that. Try another dish.</p></div>
+              : places.map((r, n) => (
+                <div key={r.id} className="place" style={{ animationDelay: `${Math.min(n, 6) * 70}ms` }}>
+                  <h2>{r.name} <small className="meta muted"><Star size={13} /> {r.rating} · {r.cuisine}{r.travel_minutes != null && <> · <Bike size={13} /> {r.travel_minutes} min away</>}</small></h2>
+                  <div className="dishes">
+                    {r.matching_dishes.map((d: any) => (
+                      <DishCard key={d.id} onAdd={addDish} d={{ id: d.id, name: d.name, price: d.price, spice: d.spice_level, veg: d.is_veg, egg: d.has_egg, eta: d.eta_minutes, restaurant: r.name, rating: d.rating }} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+          </div>
+        ) : (
+        <div className="page" key="genie">
         <div className="card chat" aria-live="polite">
           {!chat.length && (
             <div className="welcome">
-              <div className="hero" aria-hidden>🧞</div>
+              <img src="/3d/genie.webp" alt="3D genie" />
               <h2>What are you craving?</h2>
               <p className="muted">Tap an idea or type your own.</p>
             </div>
           )}
           {chat.map((m, i) => (
             <div key={i} className={`msg ${m.role}`}>
+              {m.role === "assistant" && <img className="avatar" src="/3d/genie.webp" alt="Genie" />}
               {m.steps?.map((s, j) => (
                 <details key={j} className={`step ${s.ok === undefined ? "running" : s.ok ? "done" : "failed"}`}>
-                  <summary>{s.ok === undefined ? "⏳" : s.ok ? "✓" : "✗"} {LABELS[s.name] ?? s.name} <span className="muted">{s.summary}</span></summary>
+                  <summary>{s.ok === undefined ? <LoaderCircle size={14} className="spin" /> : s.ok ? <Check size={14} /> : <X size={14} />} {LABELS[s.name] ?? s.name} <span className="muted">{s.summary}</span></summary>
                   <code>{s.name} {JSON.stringify(s.args)}</code>
                 </details>
               ))}
@@ -212,13 +315,7 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
               {!!m.dishes?.length && (
                 <div className="dishes">
                   {m.dishes.map((d) => (
-                    <article key={d.id} className="dish">
-                      <span className="pic" aria-hidden>{emoji(d.name)}</span>
-                      <b><span className={d.veg && !d.egg ? "mark veg" : "mark"} title={d.veg && !d.egg ? "Veg" : d.egg ? "Contains egg" : "Non-veg"} />{d.name}</b>
-                      <small className="muted">{d.restaurant} · ★ {d.rating}</small>
-                      <small className="muted">{d.eta ? `${d.eta} min` : ""} {"🌶️".repeat(Math.min(d.spice, 3))}</small>
-                      <div className="row"><b>₹{d.price}</b><button onClick={() => addDish(d)}>+ Add</button></div>
-                    </article>
+                    <DishCard key={d.id} d={d} onAdd={addDish} />
                   ))}
                 </div>
               )}
@@ -227,12 +324,14 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
           <div ref={end} />
         </div>
         <div className="chips">
-          {IDEAS.map((idea) => <button key={idea} className="chip" disabled={busy} onClick={() => send(idea.slice(idea.indexOf(" ") + 1))}>{idea}</button>)}
+          {IDEAS.map(({ text, Icon }) => <button key={text} className="chip" disabled={busy} onClick={() => send(text)}><Icon size={15} /> {text}</button>)}
         </div>
         <form className="row composer" onSubmit={(e) => { e.preventDefault(); send(input); }}>
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="What do you feel like eating?" aria-label="Message Genie" maxLength={1000} />
-          <button disabled={busy || !input.trim()}>Send ➤</button>
+          <button disabled={busy || !input.trim()}>Send <Send size={15} /></button>
         </form>
+        </div>
+        )}
       </section>
       <aside>
         {preview && (
@@ -253,7 +352,8 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
         {order && (
           <div className="card">
             <h2>Your order</h2>
-            <p className="status">{order.status === "CANCELLED" ? "❌" : STAGE_ICONS[STAGES.indexOf(order.status)]} {order.status.replaceAll("_", " ")}</p>
+            <img key={order.status} className="who" src={`/3d/${order.status === "OUT_FOR_DELIVERY" ? "rider" : order.status === "DELIVERED" ? "diner" : "chef"}.webp`} alt="" />
+            <p className="status">{(() => { const Icon = STAGE_ICONS[STAGES.indexOf(order.status)] ?? XCircle; return <Icon size={20} />; })()} {order.status.replaceAll("_", " ")}</p>
             {order.status !== "CANCELLED" && (
               <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={4} aria-valuenow={STAGES.indexOf(order.status)}>
                 {STAGES.map((st, n) => <span key={st} className={n <= STAGES.indexOf(order.status) ? "on" : ""} />)}
@@ -266,19 +366,19 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
             )}
           </div>
         )}
-        <div className="card">
-          <h2>🛒 Cart</h2>
+        <div id="cart" className="card">
+          <h2><ShoppingBag size={18} /> Cart</h2>
           {cart?.items?.length ? (
             <>
               <p className="muted">{cart.restaurant?.name}</p>
               <ul className="cart">
                 {cart.items.map((i: any) => (
                   <li key={i.dish_id}>
-                    <span>{emoji(i.name)} {i.name}<small className="muted"> ₹{i.line_total}</small></span>
+                    <span>{i.name}<small className="muted"> ₹{i.line_total}</small></span>
                     <span className="qty">
-                      <button className="ghost" aria-label={`Remove one ${i.name}`} onClick={() => setQuantity(i.dish_id, i.quantity - 1)}>−</button>
+                      <button className="ghost" aria-label={`Remove one ${i.name}`} onClick={() => setQuantity(i.dish_id, i.quantity - 1)}><Minus size={14} /></button>
                       {i.quantity}
-                      <button className="ghost" aria-label={`Add one ${i.name}`} disabled={i.quantity >= 20} onClick={() => setQuantity(i.dish_id, i.quantity + 1)}>+</button>
+                      <button className="ghost" aria-label={`Add one ${i.name}`} disabled={i.quantity >= 20} onClick={() => setQuantity(i.dish_id, i.quantity + 1)}><Plus size={14} /></button>
                     </span>
                   </li>
                 ))}
@@ -287,10 +387,11 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
               <button onClick={() => act(async () => { setPreview(await api("/api/orders/preview", "POST")); setHighOk(false); })}>Review order</button>
               <button className="ghost" onClick={() => act(async () => { await api("/api/cart", "DELETE"); setPreview(null); })}>Clear</button>
             </>
-          ) : <p className="muted">Nothing here yet 🍽️</p>}
+          ) : <p className="muted">Nothing here yet</p>}
         </div>
       </aside>
-    </div>
+    </main>
+    </>
   );
 }
 
