@@ -7,6 +7,8 @@ Three pieces in one Next.js app:
 - **Twiggy MCP server**: remote (Streamable HTTP) at `/mcp`, one bearer token per user.
 - **Genie**: Twiggy's own web chat agent, using the same MCP tools.
 
+**Live:** https://twiggy-genie-mauve.vercel.app
+
 ## Setup
 
 ```bash
@@ -26,6 +28,20 @@ curl -X POST "$BASE_URL/api/eval/token" \
 # → {"token":"..."}  use it as: Authorization: Bearer <token> on /mcp
 ```
 
+## Connecting an MCP client
+
+MCP Inspector: `npx @modelcontextprotocol/inspector`, transport **Streamable HTTP**, URL `https://twiggy-genie-mauve.vercel.app/mcp`,
+header `Authorization: Bearer <token>` (token from `/api/eval/token` above).
+
+Claude Desktop (`claude_desktop_config.json`), through the `mcp-remote` bridge:
+
+```json
+{ "mcpServers": { "twiggy": { "command": "npx", "args": ["mcp-remote", "https://twiggy-genie-mauve.vercel.app/mcp",
+  "--header", "Authorization: Bearer YOUR_TOKEN"] } } }
+```
+
+Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+
 ## Test logins
 
 _Added once the live link is up._
@@ -36,7 +52,7 @@ _Added once the live link is up._
 |---|---|
 | M1 Auth and profile | Signup, login, profile API done; web screens pending |
 | M2 Commerce API | Search with filters and ETA, menus, cart, preview/place/track/cancel, time-based status simulator. Seeded from the AccioJob dataset (120 restaurants, 3,000 dishes) |
-| M3 MCP server | Pending |
+| M3 MCP server | `/mcp`, Streamable HTTP (stateless, JSON responses), bearer token per user, 8 tools with typed input and output schemas. Tested with the official MCP client |
 | M4 Genie agent | Pending |
 | M5 Guardrails in code | Diet, allergen, closed restaurant, ₹2,000 re-confirm and confirmation-id checks in `src/lib/commerce`. Unit tested |
 | M6 Evals | Pending |
@@ -75,3 +91,4 @@ _Added on day 5._
 | 21 Dec | Claude | Day 1 scaffold: schema, auth helpers, eval token route | |
 | 22 Dec | Claude | Commerce service, guardrails, status simulator, REST routes, unit tests | |
 | 22 Dec | Claude | Dataset loader, opening hours, PGlite test harness | |
+| 22 Dec | Claude | MCP server and tool schemas, MCP client tests | |
