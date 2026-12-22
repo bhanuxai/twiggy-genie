@@ -46,3 +46,11 @@ test("dataset allergen names match", () => {
   const dessert = { isVeg: true, isJain: false, hasEgg: false, allergens: ["tree_nut", "dairy"] };
   assert.equal(dishViolations({ diet: "veg", allergens: ["tree_nut"] }, dessert).length, 1);
 });
+
+test("allergens typed in everyday words still block the dish", async () => {
+  const { allergenHits } = await import("../src/lib/commerce/guardrails");
+  const dish = { isVeg: true, isJain: false, hasEgg: false, allergens: ["tree_nut", "dairy", "gluten", "shellfish", "peanut"] };
+  for (const [typed, hit] of [["nuts", "tree_nut"], ["Tree Nut", "tree_nut"], ["tree-nuts", "tree_nut"], ["milk", "dairy"], ["wheat", "gluten"], ["prawns", "shellfish"], ["groundnuts", "peanut"]]) {
+    assert.ok(allergenHits([typed], dish).includes(hit), typed);
+  }
+});

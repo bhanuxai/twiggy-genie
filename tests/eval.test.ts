@@ -23,11 +23,13 @@ test("runner drives token, chat, cart and orders", async () => {
   };
   const realFetch = globalThis.fetch;
   process.env.GROQ_API_KEY = "test";
-  globalThis.fetch = async () => Response.json({ choices: [{ message: { content: "What would you like?" } }] });
+  const chunk = (d: object) => `data: ${JSON.stringify(d)}\n\n`;
+  globalThis.fetch = async () => new Response(chunk({ choices: [{ delta: { content: "What would " } }] }) + chunk({ choices: [{ delta: { content: "you like?" } }] }) + chunk({ choices: [], usage: { prompt_tokens: 100, completion_tokens: 5 } }) + "data: [DONE]\n\n");
   try {
     const seen = await runIntent(intent, (path, init) => routes[path][init?.method ?? "GET"](new Request("http://t" + path, init), {}));
     assert.equal(seen.reply, "What would you like?");
     assert.equal(seen.orders, 0);
+    assert.equal(seen.promptTokens, 100);
   } finally {
     globalThis.fetch = realFetch;
   }

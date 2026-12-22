@@ -115,3 +115,6 @@ ul { padding-left: 18px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes shimmer { to { background-position: -300% 0; } }
 @media (prefers-reduced-motion: reduce) { *, html { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+fieldset { border: 1px solid var(--line); border-radius: 14px; margin: 8px 0; }
+fieldset label.check { display: inline-flex; align-items: center; gap: 5px; margin: 4px 12px 4px 0; }
+.check input { padding: 0; }

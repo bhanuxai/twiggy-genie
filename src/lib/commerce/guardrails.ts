@@ -7,7 +7,16 @@ export const HIGH_VALUE_LIMIT = 2000; // rupees: above this, the user must confi
 type DishFacts = { isVeg: boolean; isJain: boolean; hasEgg: boolean; allergens: string[] };
 type Profile = { diet: Diet; allergens: string[] };
 
-const norm = (s: string) => s.trim().toLowerCase().replace(/s$/, ""); // "peanuts" matches "peanut"
+// People name allergens many ways; the dataset uses seven. Unknown words still match exactly.
+export const ALLERGENS = ["peanut", "tree_nut", "dairy", "gluten", "soy", "egg", "shellfish"] as const;
+const SYNONYMS: Record<string, string[]> = {
+  nut: ["peanut", "tree_nut"], groundnut: ["peanut"], cashew: ["tree_nut"], almond: ["tree_nut"], walnut: ["tree_nut"], pistachio: ["tree_nut"], treenut: ["tree_nut"],
+  milk: ["dairy"], lactose: ["dairy"], wheat: ["gluten"], soya: ["soy"], seafood: ["shellfish"], prawn: ["shellfish"], shrimp: ["shellfish"], crab: ["shellfish"],
+};
+export function canonicalAllergens(input: string) {
+  const s = input.trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/s$/, "");
+  return SYNONYMS[s] ?? [s];
+}
 
 export function dietAllows(diet: Diet, d: DishFacts) {
   switch (diet) {
@@ -19,8 +28,8 @@ export function dietAllows(diet: Diet, d: DishFacts) {
 }
 
 export function allergenHits(userAllergens: string[], d: DishFacts) {
-  const mine = new Set(userAllergens.map(norm));
-  return d.allergens.filter((a) => mine.has(norm(a)));
+  const mine = new Set(userAllergens.flatMap(canonicalAllergens));
+  return d.allergens.filter((a) => canonicalAllergens(a).some((c) => mine.has(c)));
 }
 
 // Every reason a dish is unsafe for this user. Empty means it is allowed.

@@ -76,3 +76,35 @@ test("past orders are remembered for that user only", async () => {
     assert.equal((seen[0].messages[0].content as string).includes(`They ordered before: ${dish.name}`), remembered);
   }
 });
+
+test("a typed yes places the previewed order without the model; other wording does not", async () => {
+  const user = await newUser();
+  const svc = await import("../src/lib/commerce/service");
+  const { isYes } = await import("../src/lib/genie/agent");
+  for (const t of ["yes", "Yes, place the order!", "haan", "ok confirm", "yes 2350"]) assert.ok(isYes(t), t);
+  for (const t of ["no", "yes but make it two", "okra curry", "don't order it", "yesterday's order"]) assert.ok(!isYes(t), t);
+  const [found] = await svc.searchRestaurants(user, {});
+  await svc.addToCart(user, found.matching_dishes[0].id, 1);
+  const preview = await svc.previewOrder(user);
+  const { llm, seen } = scripted();
+  const events: any[] = [];
+  await runGenie(user, [{ role: "user", content: "yes" }], (e) => events.push(e), llm, preview.confirmation_id);
+  assert.equal(seen.length, 0);
+  assert.equal(events.find((e) => e.type === "order").order.status, "PLACED");
+});
+
+test("above ₹2000 a plain yes is not enough", async () => {
+  const user = await newUser();
+  const svc = await import("../src/lib/commerce/service");
+  const [found] = await svc.searchRestaurants(user, {});
+  const dish = [...found.matching_dishes].sort((a, b) => b.price - a.price)[0];
+  const cart = await svc.addToCart(user, dish.id, 20);
+  assert.ok(cart.total > 2000);
+  const preview = await svc.previewOrder(user);
+  const events: any[] = [];
+  const say = (content: string) => runGenie(user, [{ role: "user", content }], (e) => events.push(e), scripted().llm, preview.confirmation_id);
+  await say("yes");
+  assert.ok(!events.some((e) => e.type === "order"));
+  await say(`yes ${cart.total}`);
+  assert.ok(events.some((e) => e.type === "order"));
+});

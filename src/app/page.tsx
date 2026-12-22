@@ -6,6 +6,7 @@ import {
   Bike, CakeSlice, Check, Clock, Coffee, CookingPot, CupSoda, Drumstick, Egg, Fish, Flame, House, IceCreamCone, LoaderCircle, LogOut, MapPin, Minus,
   PartyPopper, Pizza, Plus, ReceiptText, Salad, Sandwich, Search, Send, ShoppingBag, Soup, Sparkles, Star, ThumbsUp, Utensils, Wheat, X, XCircle,
 } from "lucide-react";
+import { ALLERGENS, canonicalAllergens } from "@/lib/commerce/guardrails";
 
 type Step = { name: string; args: unknown; ok?: boolean; summary?: string };
 type Chat = { role: "user" | "assistant"; content: string; notes?: string; steps?: Step[]; dishes?: any[]; error?: boolean };
@@ -112,7 +113,7 @@ function Profile({ user, onUser }: { user: any; onUser: (u: any) => void }) {
     try {
       const { user: u } = await api("/api/me", "PATCH", {
         city: String(f.get("city")), address: String(f.get("address")), diet: String(f.get("diet")),
-        allergens: String(f.get("allergens")).split(",").map((s) => s.trim()).filter(Boolean),
+        allergens: f.getAll("allergens").map(String),
         defaultBudget: Number(f.get("budget")),
       });
       onUser(u); setMessage("Saved");
@@ -131,7 +132,12 @@ function Profile({ user, onUser }: { user: any; onUser: (u: any) => void }) {
         <label>Diet
           <select name="diet" defaultValue={user.diet}>{["veg", "jain", "eggetarian", "nonveg"].map((d) => <option key={d}>{d}</option>)}</select>
         </label>
-        <label>Allergens (comma separated)<input name="allergens" defaultValue={user.allergens.join(", ")} placeholder="peanut, dairy" /></label>
+        <fieldset>
+          <legend>Allergies</legend>
+          {ALLERGENS.map((a) => (
+            <label key={a} className="check"><input type="checkbox" name="allergens" value={a} defaultChecked={user.allergens.flatMap(canonicalAllergens).includes(a)} /> {a.replace("_", " ")}</label>
+          ))}
+        </fieldset>
         <label>Budget (₹)<input name="budget" type="number" min={50} defaultValue={user.defaultBudget} required /></label>
         <label>Address<input name="address" defaultValue={user.address} /></label>
         <button>Save</button> <span>{message}</span>
@@ -176,24 +182,34 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
   useEffect(() => { loadCart(); }, [loadCart]);
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [chat, tab]);
 
-  // Live tracking: refresh until the order is finished.
+  // Live tracking: the server pushes status changes, and each new status is also posted in the chat.
+  const orderId = order?.order_id;
   useEffect(() => {
-    if (!order || ["DELIVERED", "CANCELLED"].includes(order.status)) return;
-    const t = setInterval(() => api(`/api/orders/${order.order_id}`).then(setOrder).catch(() => {}), 5000);
-    return () => clearInterval(t);
-  }, [order]);
+    if (!orderId) return;
+    let last = "";
+    const source = new EventSource(`/api/orders/${orderId}/events`);
+    source.onmessage = (e) => {
+      const next = JSON.parse(e.data);
+      setOrder(next);
+      if (last && next.status !== last) setChat((c) => [...c, { role: "assistant", content: `Order update: ${next.status.replaceAll("_", " ").toLowerCase()}.`, notes: `order_id=${orderId}` }]);
+      last = next.status;
+      if (next.status === "DELIVERED" || next.status === "CANCELLED") source.close();
+    };
+    return () => source.close();
+  }, [orderId]);
 
   async function send(raw: string) {
     const text = raw.trim();
     if (!text || busy) return;
     const history: Chat[] = [...chat, { role: "user", content: text }];
     const reply: Chat = { role: "assistant", content: "", steps: [] };
+    const pending = preview?.confirmation_id;
     setChat([...history, reply]); setInput(""); setBusy(true); setPreview(null); setProblem("");
     const paint = () => setChat([...history, { ...reply, steps: [...reply.steps!] }]);
     try {
       const res = await fetch("/api/chat", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: history.filter((m) => !m.error && m.content).map(({ role, content, notes }) => ({ role, content: content.slice(0, 4000), notes: notes?.slice(0, 3000) })).slice(-8) }),
+        body: JSON.stringify({ pending_confirmation: pending, messages: history.filter((m) => !m.error && m.content).map(({ role, content, notes }) => ({ role, content: content.slice(0, 4000), notes: notes?.slice(0, 3000) })).slice(-8) }),
       });
       if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error || "Something went wrong");
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -210,6 +226,9 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
           if (ev.type === "cart_changed") loadCart();
           if (ev.type === "dishes") reply.dishes = ev.dishes;
           if (ev.type === "preview") { setPreview(ev.preview); setHighOk(false); }
+          if (ev.type === "delta") reply.content += ev.text;
+          if (ev.type === "tool_start") reply.content = "";
+          if (ev.type === "order") setOrder(ev.order);
           if (ev.type === "text") { reply.content = ev.text; reply.notes = ev.notes; }
           if (ev.type === "error") { reply.content = ev.message; reply.error = true; }
           paint();

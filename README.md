@@ -57,12 +57,12 @@ _Added once the live link is up._
 | M1 Auth and profile | Signup, login and food profile, API and web screens |
 | M2 Commerce API | Search with filters and ETA, menus, cart, preview/place/track/cancel, time-based status simulator. Seeded from the AccioJob dataset (120 restaurants, 3,000 dishes) |
 | M3 MCP server | `/mcp`, Streamable HTTP (stateless, JSON responses), bearer token per user, 8 tools with typed input and output schemas. Tested with the official MCP client |
-| M4 Genie agent | Web chat that calls the tools through an MCP client. The model never gets `place_order`: only the Confirm button places an order |
+| M4 Genie agent | Web chat that calls the tools through an MCP client. The model never gets `place_order`: only the Confirm button or a typed "yes" to a preview places an order |
 | M5 Guardrails in code | Diet, allergen, closed restaurant, ₹2,000 re-confirm and confirmation-id checks in `src/lib/commerce`. Unit tested |
 | M6 Evals | `npm run eval` runs the sample requests against the live site and writes `eval/RESULTS.md`. Not run yet |
-| G1 Streaming tool trace | Each tool call streams into the chat with its arguments and result |
+| G1 Streaming tool trace | Replies stream as they are written, and each tool call shows its arguments and result |
 | G2 Preference memory | Genie sees what you ordered in your last 3 orders |
-| G3 Live order tracking | Order card refreshes every 5 seconds |
+| G3 Live order tracking | Status pushed over SSE to the order card and the chat |
 
 ## REST API
 
@@ -86,7 +86,12 @@ Set `ENFORCE_OPEN_HOURS=true` to also block orders outside a restaurant's `open_
 
 ## Eval results
 
-Run `npm run eval` (set `LIMIT=25` for the minimum). It is resumable if the model rate limit stops it.
+Run `npm run eval` (set `LIMIT=25` for the minimum). It is resumable if the model rate limit stops it, and it fills in the table below.
+Each request is one turn, so multi-turn edits are covered by unit tests, not by this score.
+
+<!-- eval:start -->
+Not run yet.
+<!-- eval:end -->
 
 ## AI usage log
 

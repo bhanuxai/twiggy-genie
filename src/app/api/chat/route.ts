@@ -11,6 +11,7 @@ const schema = z.object({
   messages: z.array(z.object({
     role: z.enum(["user", "assistant"]), content: z.string().max(4000), notes: z.string().max(3000).optional(),
   })).min(1).max(50),
+  pending_confirmation: z.string().max(100).optional(),
 });
 
 export async function POST(req: Request) {
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
     async start(controller) {
       const send = (e: unknown) => controller.enqueue(encoder.encode(JSON.stringify(e) + "\n"));
       try {
-        await runGenie(user, body.data.messages, send);
+        await runGenie(user, body.data.messages, send, undefined, body.data.pending_confirmation);
       } catch (e) {
         if (!(e instanceof LLMError)) console.error(e);
         send({ type: "error", message: e instanceof LLMError ? e.message : "Something went wrong. Try again." });
