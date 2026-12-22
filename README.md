@@ -12,7 +12,7 @@ Three pieces in one Next.js app:
 ```bash
 npm install
 cp .env.example .env        # fill in DATABASE_URL (Neon) and JWT_SECRET
-npm run db:push             # create tables
+npm run db:push             # create tables (or apply drizzle/*.sql)
 npm run db:seed             # load data/restaurants.json and data/dishes.json
 npm run dev
 ```
