@@ -15,6 +15,13 @@
       "when": 1797953714743,
       "tag": "0001_tranquil_namorita",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797954124862,
+      "tag": "0002_messy_rogue",
+      "breakpoints": true
     }
   ]
 }

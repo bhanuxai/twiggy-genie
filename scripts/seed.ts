@@ -1,71 +1,63 @@
-// Loads the AccioJob dataset into Postgres. Put the files in data/ as restaurants.json and dishes.json.
-// Field names are mapped below in one place, so if the dataset uses different keys only `pick` lists change.
+// Loads the AccioJob Twiggy dataset (data/restaurants.json, data/dishes.json) into Postgres.
+// Idempotent: existing rows are updated, so it is safe to run on every deploy.
 // Run: DATABASE_URL=... npm run db:seed
 import { readFileSync } from "node:fs";
+import { sql } from "drizzle-orm";
 import { db, schema } from "../src/db";
 
-type Row = Record<string, unknown>;
-
-// First key that exists on the row wins.
-function pick(row: Row, keys: string[]) {
-  for (const k of keys) if (row[k] !== undefined && row[k] !== null && row[k] !== "") return row[k];
-  return undefined;
-}
-const str = (v: unknown, fallback = "") => (v === undefined ? fallback : String(v));
-const num = (v: unknown, fallback = 0) => (v === undefined || Number.isNaN(Number(v)) ? fallback : Number(v));
-const bool = (v: unknown) => v === true || ["true", "yes", "1", "y"].includes(String(v).toLowerCase());
-const list = (v: unknown) =>
-  Array.isArray(v) ? v.map((x) => String(x).trim().toLowerCase()).filter(Boolean)
-    : String(v ?? "").split(/[,;|]/).map((x) => x.trim().toLowerCase()).filter(Boolean);
-const spice = (v: unknown) => {
-  const words: Record<string, number> = { none: 0, mild: 1, medium: 2, hot: 3, spicy: 3, "very spicy": 3 };
-  return typeof v === "string" && v.toLowerCase() in words ? words[v.toLowerCase()] : Math.min(3, num(v));
+type RawRestaurant = {
+  id: string; name: string; city: string; cuisine: string; description: string; lat: number; lng: number;
+  rating: number; open_hours: string; is_open: boolean; price_band: number;
+};
+type RawDish = {
+  id: string; restaurant_id: string; name: string; veg_type: "veg" | "egg" | "nonveg"; jain_friendly: boolean;
+  spice_level: number; allergens: string[]; price: number; prep_minutes: number; rating: number;
 };
 
-function load(name: string): Row[] {
-  const data = JSON.parse(readFileSync(`data/${name}.json`, "utf8"));
-  return Array.isArray(data) ? data : data[name] ?? data.items ?? [];
-}
+const read = <T>(file: string): T[] => JSON.parse(readFileSync(file, "utf8"));
 
-async function main() {
-  const restaurants = load("restaurants").map((r) => ({
-    id: str(pick(r, ["id", "restaurant_id"])),
-    name: str(pick(r, ["name", "restaurant_name"])),
-    cuisine: str(pick(r, ["cuisine", "cuisines"])),
-    city: str(pick(r, ["city"])),
-    lat: num(pick(r, ["lat", "latitude"])),
-    lng: num(pick(r, ["lng", "lon", "longitude"])),
-    description: str(pick(r, ["description", "about"])),
-    rating: num(pick(r, ["rating"])),
-    isOpen: pick(r, ["is_open", "open", "isOpen"]) === undefined ? true : bool(pick(r, ["is_open", "open", "isOpen"])),
+export async function seed() {
+  const restaurants = read<RawRestaurant>("data/restaurants.json").map((r) => ({
+    id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, description: r.description, lat: r.lat, lng: r.lng,
+    rating: r.rating, openHours: r.open_hours, priceBand: r.price_band, isOpen: r.is_open,
+  }));
+  const dishes = read<RawDish>("data/dishes.json").map((d) => ({
+    id: d.id, restaurantId: d.restaurant_id, name: d.name,
+    isVeg: d.veg_type === "veg", hasEgg: d.veg_type === "egg", isJain: d.jain_friendly && d.veg_type === "veg",
+    spiceLevel: d.spice_level, allergens: d.allergens.map((a) => a.trim().toLowerCase()),
+    price: d.price, prepMinutes: d.prep_minutes, rating: d.rating,
   }));
 
-  const dishes = load("dishes").map((d) => {
-    const veg = pick(d, ["is_veg", "veg", "isVeg", "type"]);
-    return {
-      id: str(pick(d, ["id", "dish_id"])),
-      restaurantId: str(pick(d, ["restaurant_id", "restaurantId"])),
-      name: str(pick(d, ["name", "dish_name"])),
-      description: str(pick(d, ["description"])),
-      price: Math.round(num(pick(d, ["price", "price_inr"]))),
-      isVeg: typeof veg === "string" && !["true", "false"].includes(veg.toLowerCase()) ? /^veg/i.test(veg) : bool(veg),
-      isJain: bool(pick(d, ["is_jain", "jain", "jain_friendly", "isJain"])),
-      hasEgg: bool(pick(d, ["has_egg", "egg", "contains_egg"])),
-      spiceLevel: spice(pick(d, ["spice_level", "spice", "spiciness"])),
-      allergens: list(pick(d, ["allergens"])),
-      prepMinutes: num(pick(d, ["prep_time", "prep_minutes", "prep_time_minutes"]), 15),
-      rating: num(pick(d, ["rating"])),
-    };
-  });
-
-  console.log(`Seeding ${restaurants.length} restaurants and ${dishes.length} dishes`);
   for (let i = 0; i < restaurants.length; i += 100) {
-    await db.insert(schema.restaurants).values(restaurants.slice(i, i + 100)).onConflictDoNothing();
+    await db.insert(schema.restaurants).values(restaurants.slice(i, i + 100)).onConflictDoUpdate({
+      target: schema.restaurants.id,
+      set: {
+        name: sql`excluded.name`, city: sql`excluded.city`, cuisine: sql`excluded.cuisine`, description: sql`excluded.description`,
+        lat: sql`excluded.lat`, lng: sql`excluded.lng`, rating: sql`excluded.rating`, openHours: sql`excluded.open_hours`,
+        priceBand: sql`excluded.price_band`, isOpen: sql`excluded.is_open`,
+      },
+    });
   }
-  for (let i = 0; i < dishes.length; i += 200) {
-    await db.insert(schema.dishes).values(dishes.slice(i, i + 200)).onConflictDoNothing();
+  for (let i = 0; i < dishes.length; i += 250) {
+    await db.insert(schema.dishes).values(dishes.slice(i, i + 250)).onConflictDoUpdate({
+      target: schema.dishes.id,
+      set: {
+        restaurantId: sql`excluded.restaurant_id`, name: sql`excluded.name`, isVeg: sql`excluded.is_veg`, hasEgg: sql`excluded.has_egg`,
+        isJain: sql`excluded.is_jain`, spiceLevel: sql`excluded.spice_level`, allergens: sql`excluded.allergens`,
+        price: sql`excluded.price`, prepMinutes: sql`excluded.prep_minutes`, rating: sql`excluded.rating`,
+      },
+    });
   }
-  console.log("Done");
+  return { restaurants: restaurants.length, dishes: dishes.length };
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+// On Vercel this runs before every build. A failure is reported but doesn't block the deploy.
+if (process.argv[1]?.endsWith("seed.ts")) {
+  const soft = process.argv.includes("--soft");
+  if (!process.env.DATABASE_URL) {
+    console.log("seed: DATABASE_URL not set, skipping");
+  } else {
+    seed().then((n) => console.log(`seed: ${n.restaurants} restaurants, ${n.dishes} dishes`))
+      .catch((e) => { console.error("seed failed:", e.message); process.exit(soft ? 0 : 1); });
+  }
+}

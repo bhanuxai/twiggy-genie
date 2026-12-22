@@ -8,6 +8,6 @@ export const GET = authed(async (req, user) => {
   return { restaurants: await searchRestaurants(user, {
     query: p.get("query") ?? undefined, cuisine: p.get("cuisine") ?? undefined, city: p.get("city") ?? undefined,
     veg_only: p.get("veg_only") === "true", max_price: num("max_price"), min_rating: num("min_rating"),
-    max_eta_minutes: num("max_eta_minutes"), max_spice: num("max_spice"), limit: num("limit"),
+    max_eta_minutes: num("max_eta_minutes"), min_spice: num("min_spice"), max_spice: num("max_spice"), limit: num("limit"),
   }) };
 });

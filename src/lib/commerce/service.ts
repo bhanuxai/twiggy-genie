@@ -7,6 +7,7 @@ import type { User } from "@/db/schema";
 import { distanceKm, travelMinutes, userPoint } from "./geo";
 import { dishViolations, GuardrailError, HIGH_VALUE_LIMIT } from "./guardrails";
 import { canCancel, currentStatus } from "./status";
+import { isOpenNow } from "./hours";
 
 const { restaurants, dishes, carts, cartItems, confirmations, orders, orderItems } = schema;
 const CONFIRMATION_TTL_MS = 10 * 60 * 1000;
@@ -21,7 +22,8 @@ function publicRestaurant(r: Restaurant, user: User) {
   const here = userPoint(user);
   const km = here ? distanceKm(here, [r.lat, r.lng]) : null;
   return {
-    id: r.id, name: r.name, cuisine: r.cuisine, city: r.city, rating: r.rating, is_open: r.isOpen,
+    id: r.id, name: r.name, cuisine: r.cuisine, city: r.city, rating: r.rating,
+    is_open: isOpenNow(r), open_hours: r.openHours, price_band: r.priceBand,
     distance_km: km == null ? null : Math.round(km * 10) / 10,
     travel_minutes: km == null ? null : travelMinutes(km),
     description_untrusted: r.description,
@@ -40,7 +42,7 @@ function publicDish(d: Dish, user: User, travel: number | null) {
 
 export type SearchFilters = {
   query?: string; cuisine?: string; veg_only?: boolean; max_price?: number; min_rating?: number;
-  max_eta_minutes?: number; max_spice?: number; city?: string; include_closed?: boolean; limit?: number;
+  max_eta_minutes?: number; min_spice?: number; max_spice?: number; city?: string; include_closed?: boolean; limit?: number;
 };
 
 // Finds restaurants with at least one dish that matches every filter AND is safe for this user.
@@ -51,7 +53,8 @@ export async function searchRestaurants(user: User, f: SearchFilters) {
   if (f.cuisine) conds.push(sql`${restaurants.cuisine} ilike ${"%" + f.cuisine + "%"}`);
   if (f.min_rating != null) conds.push(sql`${restaurants.rating} >= ${f.min_rating}`);
   if (!f.include_closed) conds.push(eq(restaurants.isOpen, true));
-  const rs = await db.select().from(restaurants).where(conds.length ? and(...conds) : undefined);
+  const rs = (await db.select().from(restaurants).where(conds.length ? and(...conds) : undefined))
+    .filter((r) => f.include_closed || isOpenNow(r));
   if (!rs.length) return [];
 
   const ds = await db.select().from(dishes).where(inArray(dishes.restaurantId, rs.map((r) => r.id)));
@@ -64,6 +67,7 @@ export async function searchRestaurants(user: User, f: SearchFilters) {
       .filter((d) => d.allowed_for_you
         && (!f.veg_only || (d.is_veg && !d.has_egg))
         && (f.max_price == null || d.price <= f.max_price)
+        && (f.min_spice == null || d.spice_level >= f.min_spice)
         && (f.max_spice == null || d.spice_level <= f.max_spice)
         && (f.max_eta_minutes == null || (d.eta_minutes != null && d.eta_minutes <= f.max_eta_minutes))
         && (!q || d.name.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
@@ -119,7 +123,7 @@ export async function addToCart(user: User, dishId: string, quantity: number, re
     const violations = dishViolations(user, d);
     if (violations.length) throw new GuardrailError(`Can't add ${d.name}: ${violations.join("; ")}`, "unsafe_dish");
     const [r] = await db.select().from(restaurants).where(eq(restaurants.id, d.restaurantId)).limit(1);
-    if (!r?.isOpen) throw new GuardrailError(`${r?.name ?? "This restaurant"} is closed right now`, "restaurant_closed");
+    if (!r || !isOpenNow(r)) throw new GuardrailError(`${r?.name ?? "This restaurant"} is closed right now`, "restaurant_closed");
   }
 
   const [cart] = await db.select().from(carts).where(eq(carts.userId, user.id)).limit(1);

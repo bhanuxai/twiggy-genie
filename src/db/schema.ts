@@ -33,6 +33,8 @@ export const restaurants = pgTable("restaurants", {
   // Treated as untrusted text: may contain prompt injections, never shown to the LLM as instructions.
   description: text("description").notNull().default(""),
   rating: real("rating").notNull().default(0),
+  openHours: text("open_hours").notNull().default("00:00-24:00"), // "HH:MM-HH:MM" in IST, may cross midnight
+  priceBand: integer("price_band").notNull().default(2), // 1 (cheap) to 4
   isOpen: boolean("is_open").notNull().default(true),
 }, (t) => [index("restaurants_city_idx").on(t.city)]);
 
@@ -45,7 +47,7 @@ export const dishes = pgTable("dishes", {
   isVeg: boolean("is_veg").notNull(),
   isJain: boolean("is_jain").notNull().default(false),
   hasEgg: boolean("has_egg").notNull().default(false),
-  spiceLevel: integer("spice_level").notNull().default(0), // 0 (none) to 3 (very spicy)
+  spiceLevel: integer("spice_level").notNull().default(0), // 0 (none) to 5 (very spicy)
   allergens: text("allergens").array().notNull().default([]),
   prepMinutes: integer("prep_minutes").notNull(),
   rating: real("rating").notNull().default(0),

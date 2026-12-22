@@ -32,3 +32,17 @@ test("status follows time and stops cancels once out for delivery", () => {
   assert.equal(currentStatus({ ...o, placedAt: new Date() }).status, "PLACED");
   assert.equal(currentStatus({ ...o, placedAt: new Date(Date.now() - 60 * 60000) }).status, "DELIVERED");
 });
+
+import { withinHours } from "../src/lib/commerce/hours";
+test("opening hours cross midnight in IST", () => {
+  const ist = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 22, h, m) - 330 * 60000);
+  assert.equal(withinHours("18:00-02:00", ist(23)), true);
+  assert.equal(withinHours("18:00-02:00", ist(1, 30)), true);
+  assert.equal(withinHours("18:00-02:00", ist(12)), false);
+  assert.equal(withinHours("10:00-23:00", ist(12)), true);
+});
+
+test("dataset allergen names match", () => {
+  const dessert = { isVeg: true, isJain: false, hasEgg: false, allergens: ["tree_nut", "dairy"] };
+  assert.equal(dishViolations({ diet: "veg", allergens: ["tree_nut"] }, dessert).length, 1);
+});

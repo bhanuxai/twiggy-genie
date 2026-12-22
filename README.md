@@ -13,7 +13,7 @@ Three pieces in one Next.js app:
 npm install
 cp .env.example .env        # fill in DATABASE_URL (Neon) and JWT_SECRET
 npm run db:push             # create tables (or apply drizzle/*.sql)
-npm run db:seed             # load data/restaurants.json and data/dishes.json
+npm run db:seed             # load data/restaurants.json and data/dishes.json (also runs before every build)
 npm run dev
 ```
 
@@ -35,7 +35,7 @@ _Added once the live link is up._
 | Item | Status |
 |---|---|
 | M1 Auth and profile | Signup, login, profile API done; web screens pending |
-| M2 Commerce API | Search with filters and ETA, menus, cart, preview/place/track/cancel, time-based status simulator. Waiting on dataset to seed |
+| M2 Commerce API | Search with filters and ETA, menus, cart, preview/place/track/cancel, time-based status simulator. Seeded from the AccioJob dataset (120 restaurants, 3,000 dishes) |
 | M3 MCP server | Pending |
 | M4 Genie agent | Pending |
 | M5 Guardrails in code | Diet, allergen, closed restaurant, ₹2,000 re-confirm and confirmation-id checks in `src/lib/commerce`. Unit tested |
@@ -60,7 +60,9 @@ All need `Authorization: Bearer <token>` (or the login cookie).
 
 ## Tests
 
-`npm test` runs the guardrail and status unit tests.
+`npm test` runs unit tests plus commerce tests against an in-process Postgres (PGlite) loaded with the real dataset: diet and allergen traps, closed restaurants, the confirmation flow, the ₹2,000 rule and per-user isolation.
+
+Set `ENFORCE_OPEN_HOURS=true` to also block orders outside a restaurant's `open_hours` (IST). By default only `is_open` decides, as the dataset README says.
 
 ## Eval results
 
@@ -72,3 +74,4 @@ _Added on day 5._
 |---|---|---|---|
 | 21 Dec | Claude | Day 1 scaffold: schema, auth helpers, eval token route | |
 | 22 Dec | Claude | Commerce service, guardrails, status simulator, REST routes, unit tests | |
+| 22 Dec | Claude | Dataset loader, opening hours, PGlite test harness | |
