@@ -14,7 +14,18 @@ export type Event =
   | { type: "tool_end"; name: string; ok: boolean; summary: string }
   | { type: "preview"; preview: unknown }
   | { type: "cart_changed" }
+  | { type: "dishes"; dishes: DishCard[] }
   | { type: "text"; text: string; notes: string };
+
+export type DishCard = { id: string; name: string; price: number; spice: number; veg: boolean; egg: boolean; eta: number | null; restaurant: string; rating: number };
+
+// Tappable cards for the page, built from the same tool results. Only dishes that are safe for this user.
+function dishCards(name: string, r: any): DishCard[] {
+  const card = (d: any, x: any): DishCard => ({ id: d.id, name: d.name, price: d.price, spice: d.spice_level, veg: d.is_veg, egg: d.has_egg, eta: d.eta_minutes, restaurant: x.name, rating: x.rating });
+  if (name === "search_restaurants") return r.restaurants.slice(0, 4).flatMap((x: any) => x.matching_dishes.slice(0, 2).map((d: any) => card(d, x)));
+  if (name === "get_menu" && r.restaurant.is_open) return r.dishes.filter((d: any) => d.allowed_for_you).slice(0, 8).map((d: any) => card(d, r.restaurant));
+  return [];
+}
 
 // place_order is never offered to the model. Placing needs the user's tap on Confirm.
 const HIDDEN = new Set(["place_order"]);
@@ -109,6 +120,8 @@ export async function runGenie(user: User, history: Turn[], emit: (e: Event) => 
         if (!result?.error) {
           if (name === "preview_order") emit({ type: "preview", preview: result });
           if (name === "add_to_cart") emit({ type: "cart_changed" });
+          const dishes = dishCards(name, result);
+          if (dishes.length) emit({ type: "dishes", dishes });
         }
         noteIds(name, result, notes);
         messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(compact(name, result)) });
