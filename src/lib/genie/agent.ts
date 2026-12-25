@@ -121,10 +121,13 @@ export async function runGenie(user: User, history: Turn[], emit: (e: Event) => 
     const notes = new Set<string>();
     const finish = (text: string) => emit({ type: "text", text: text.replace(/\n?\[ids for tool calls:[^\]]*\]/g, ""), notes: [...notes].join("; ") });
 
-    for (let step = 0; step < MAX_STEPS; step++) {
-      const reply = await llm(messages, tools, (text) => emit({ type: "delta", text }));
+    for (let step = 0; step <= MAX_STEPS; step++) {
+      // Out of tool steps: one last call with no tools, so the user gets an answer built on what was found.
+      const last = step === MAX_STEPS;
+      if (last) messages.push({ role: "system", content: "Stop calling tools. Reply to the user now with what you found. If nothing fits, say so and suggest an alternative or ask one short question." });
+      const reply = await llm(messages, last ? [] : tools, (text) => emit({ type: "delta", text }));
       if (reply.usage) emit({ type: "usage", ...reply.usage });
-      if (!reply.tool_calls?.length) return finish(reply.content || "Sorry, I didn't get that. Could you say it again?");
+      if (!reply.tool_calls?.length || last) return finish(reply.content || "That took too many steps. Tell me a bit more about what you want and I'll try again.");
       messages.push({ role: "assistant", content: reply.content, tool_calls: reply.tool_calls });
 
       for (const call of reply.tool_calls) {
@@ -160,7 +163,6 @@ export async function runGenie(user: User, history: Turn[], emit: (e: Event) => 
         messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(compact(name, result)) });
       }
     }
-    finish("That took too many steps. Tell me a bit more about what you want and I'll try again.");
   } finally {
     await client.close();
     await server.close();

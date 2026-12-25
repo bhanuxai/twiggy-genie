@@ -108,3 +108,17 @@ test("above ₹2000 a plain yes is not enough", async () => {
   await say(`yes ${cart.total}`);
   assert.ok(events.some((e) => e.type === "order"));
 });
+
+test("a search that finds nothing: the model is told, and after the step limit it must answer without tools", async () => {
+  const user = await newUser();
+  const search = () => [call("search_restaurants", { query: "unicorn kebab" })];
+  const base = scripted(search(), search(), search(), search(), search(), search(), search());
+  // Like a real model given no tools: it can only reply with text.
+  const llm: LLM = async (messages, tools) => (tools.length ? base.llm(messages, tools) : { content: "No unicorn kebab nearby. Want a paneer tikka instead?" });
+  const events: any[] = [];
+  await runGenie(user, [{ role: "user", content: "unicorn kebab" }], (e) => events.push(e), llm);
+  assert.equal(base.seen.length, 6);
+  assert.match(JSON.stringify(base.seen[1].messages.at(-1)), /Nothing matches in the user's city/);
+  assert.equal(events.filter((e) => e.type === "tool_start").length, 6);
+  assert.equal(events.find((e) => e.type === "text").text, "No unicorn kebab nearby. Want a paneer tikka instead?");
+});

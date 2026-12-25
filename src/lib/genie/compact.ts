@@ -14,6 +14,9 @@ export function compact(tool: string, result: any): unknown {
   if (result?.error) return result;
   switch (tool) {
     case "search_restaurants":
+      // Some dishes don't exist in some cities (no chicken biryani in Delhi). Without this the model keeps
+      // rephrasing the same search until it runs out of steps.
+      if (!result.restaurants.length) return { restaurants: [], note: "Nothing matches in the user's city. Try at most one broader search (just the cuisine or a similar dish), then tell the user what you found, or that it isn't available, and suggest something close." };
       return { restaurants: result.restaurants.slice(0, 5).map((r: any) => ({ ...restaurant(r), dishes: r.matching_dishes.slice(0, 3).map(dish) })) };
     case "get_menu": {
       const allowed = result.dishes.filter((d: any) => d.allowed_for_you);

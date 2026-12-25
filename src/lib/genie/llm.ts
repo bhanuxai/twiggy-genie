@@ -56,7 +56,8 @@ export const groq: LLM = async (messages, tools, onText) => {
     const res = await fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ model, messages, tools, temperature: 0.2, stream: true, stream_options: { include_usage: true } }),
+      // An empty tools list is rejected by some providers, so leave it out.
+      body: JSON.stringify({ model, messages, ...(tools.length ? { tools } : {}), temperature: 0.2, stream: true, stream_options: { include_usage: true } }),
       signal: AbortSignal.timeout(30_000),
     });
     if (res.ok && res.body) return readStream(res.body, onText);
