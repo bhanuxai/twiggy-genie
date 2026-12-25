@@ -71,6 +71,8 @@ These are shared accounts. `npm run db:seed`, which runs on every deploy, recrea
 | G1 Streaming tool trace | Replies stream as they are written, and each tool call shows its arguments and result |
 | G2 Preference memory | Genie sees what you ordered in your last 3 orders |
 | G3 Live order tracking | Status pushed over SSE to the order card and the chat |
+| Bonus: voice ordering | Mic button in the Genie chat (browser speech recognition, Indian English) and replies read aloud, including order updates. A spoken "yes" confirms a preview exactly like a typed one, and above ₹2,000 you still have to say the amount. Speaker toggle to mute. Works in Chrome, Edge and Safari; elsewhere the mic is hidden. `src/app/voice.ts` |
+| Bonus: Hinglish | Write in Hinglish and Genie replies in Hinglish (prompt rule; guardrails are unchanged) |
 
 ## REST API
 

@@ -3,10 +3,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
-  Bike, CakeSlice, Check, Clock, Coffee, CookingPot, CupSoda, Drumstick, Egg, Fish, Flame, House, IceCreamCone, LoaderCircle, LogOut, MapPin, Minus,
-  PartyPopper, Pizza, Plus, ReceiptText, Salad, Sandwich, Search, Send, ShoppingBag, Soup, Sparkles, Star, ThumbsUp, Utensils, Wheat, X, XCircle,
+  Bike, CakeSlice, Check, Clock, Coffee, CookingPot, CupSoda, Drumstick, Egg, Fish, Flame, House, IceCreamCone, LoaderCircle, LogOut, MapPin, Mic, Minus,
+  PartyPopper, Pizza, Plus, ReceiptText, Salad, Sandwich, Search, Send, ShoppingBag, Soup, Sparkles, Square, Star, ThumbsUp, Utensils, Volume2, VolumeX, Wheat, X, XCircle,
 } from "lucide-react";
 import { ALLERGENS, canonicalAllergens } from "@/lib/commerce/guardrails";
+import { useVoice } from "./voice";
 
 type Step = { name: string; args: unknown; ok?: boolean; summary?: string };
 type Chat = { role: "user" | "assistant"; content: string; notes?: string; steps?: Step[]; dishes?: any[]; error?: boolean };
@@ -159,6 +160,11 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
   const [tab, setTab] = useState("home");
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState<any[] | null>(null);
+  // Voice ordering: what is heard fills the box, then is sent like a typed message (so a spoken "yes" confirms
+  // a preview exactly as a typed one does). Replies are read aloud when the speaker is on.
+  const voice = useVoice(setInput, (text) => send(text));
+  const say = useRef((_: string) => {});
+  say.current = (text: string) => { if (voice.speakReplies) voice.speak(text); };
 
   // The address bar holds the page (#home or #genie), so the browser's back button works.
   useEffect(() => {
@@ -191,7 +197,11 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
     source.onmessage = (e) => {
       const next = JSON.parse(e.data);
       setOrder(next);
-      if (last && next.status !== last) setChat((c) => [...c, { role: "assistant", content: `Order update: ${next.status.replaceAll("_", " ").toLowerCase()}.`, notes: `order_id=${orderId}` }]);
+      if (last && next.status !== last) {
+        const update = `Order update: ${next.status.replaceAll("_", " ").toLowerCase()}.`;
+        setChat((c) => [...c, { role: "assistant", content: update, notes: `order_id=${orderId}` }]);
+        say.current(update);
+      }
       last = next.status;
       if (next.status === "DELIVERED" || next.status === "CANCELLED") source.close();
     };
@@ -204,7 +214,7 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
     const history: Chat[] = [...chat, { role: "user", content: text }];
     const reply: Chat = { role: "assistant", content: "", steps: [] };
     const pending = preview?.confirmation_id;
-    setChat([...history, reply]); setInput(""); setBusy(true); setPreview(null); setProblem("");
+    setChat([...history, reply]); setInput(""); setBusy(true); setPreview(null); setProblem(""); voice.stopSpeaking();
     const paint = () => setChat([...history, { ...reply, steps: [...reply.steps!] }]);
     try {
       const res = await fetch("/api/chat", {
@@ -237,6 +247,7 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
     } catch (err) {
       reply.content = (err as Error).message; reply.error = true; paint();
     } finally {
+      if (reply.content) say.current(reply.content);
       setBusy(false); loadCart();
     }
   }
@@ -262,6 +273,7 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
     const o = await api("/api/orders", "POST", { confirmation_id: preview.confirmation_id, confirm_high_value: highOk });
     setPreview(null); setOrder(o);
     setChat((c) => [...c, { role: "assistant", content: `Order placed. Total ₹${o.total}.`, notes: `order_id=${o.order_id}` }]);
+    say.current(`Order placed. Total ₹${o.total}.`);
   });
 
   const count = cart?.items?.reduce((n: number, i: any) => n + i.quantity, 0) ?? 0;
@@ -346,7 +358,17 @@ function App({ user, onUser }: { user: any; onUser: (u: any) => void }) {
           {IDEAS.map(({ text, Icon }) => <button key={text} className="chip" disabled={busy} onClick={() => send(text)}><Icon size={15} /> {text}</button>)}
         </div>
         <form className="row composer" onSubmit={(e) => { e.preventDefault(); send(input); }}>
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="What do you feel like eating?" aria-label="Message Genie" maxLength={1000} />
+          <button type="button" className={voice.speakReplies ? "icon on" : "icon"} onClick={voice.toggleSpeak}
+            aria-pressed={voice.speakReplies} aria-label={voice.speakReplies ? "Stop reading replies aloud" : "Read replies aloud"} title={voice.speakReplies ? "Replies are read aloud" : "Read replies aloud"}>
+            {voice.speakReplies ? <Volume2 size={17} /> : <VolumeX size={17} />}
+          </button>
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={voice.listening ? "Listening…" : "What do you feel like eating?"} aria-label="Message Genie" maxLength={1000} />
+          {voice.canListen && (
+            <button type="button" className={voice.listening ? "icon mic live" : "icon mic"} onClick={voice.listen} disabled={busy}
+              aria-pressed={voice.listening} aria-label={voice.listening ? "Stop listening" : "Speak your order"} title={voice.listening ? "Stop listening" : "Speak your order"}>
+              {voice.listening ? <Square size={15} /> : <Mic size={17} />}
+            </button>
+          )}
           <button disabled={busy || !input.trim()}>Send <Send size={15} /></button>
         </form>
         </div>
