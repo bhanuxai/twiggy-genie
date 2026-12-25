@@ -2,6 +2,7 @@
 // Idempotent: existing rows are updated, so it is safe to run on every deploy.
 // Run: DATABASE_URL=... npm run db:seed
 import { readFileSync } from "node:fs";
+import bcrypt from "bcryptjs";
 import { sql } from "drizzle-orm";
 import { db, schema } from "../src/db";
 
@@ -48,7 +49,26 @@ export async function seed() {
       },
     });
   }
-  return { restaurants: restaurants.length, dishes: dishes.length };
+  const users = await seedDemoUsers();
+  return { restaurants: restaurants.length, dishes: dishes.length, users };
+}
+
+// Public test logins listed in the README, one per kind of food profile. Each deploy resets their password
+// and profile, so a reviewer who changed them still finds them as documented. Orders and carts are kept.
+export const DEMO_PASSWORD = "twiggy-demo-2026";
+export const DEMO_USERS = [
+  { email: "veg.demo@example.com", name: "Asha (veg, peanut allergy)", city: "Bengaluru", diet: "veg", allergens: ["peanut"], defaultBudget: 300 },
+  { email: "nonveg.demo@example.com", name: "Rahul (non-veg)", city: "Mumbai", diet: "nonveg", allergens: [], defaultBudget: 600 },
+  { email: "jain.demo@example.com", name: "Meera (Jain, gluten-free)", city: "Hyderabad", diet: "jain", allergens: ["gluten"], defaultBudget: 400 },
+] as const;
+
+async function seedDemoUsers() {
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  for (const u of DEMO_USERS) {
+    const row = { ...u, allergens: [...u.allergens], passwordHash };
+    await db.insert(schema.users).values(row).onConflictDoUpdate({ target: schema.users.email, set: row });
+  }
+  return DEMO_USERS.length;
 }
 
 // On Vercel this runs before every build. A failure is reported but doesn't block the deploy.
@@ -57,7 +77,7 @@ if (process.argv[1]?.endsWith("seed.ts")) {
   if (!process.env.DATABASE_URL) {
     console.log("seed: DATABASE_URL not set, skipping");
   } else {
-    seed().then((n) => console.log(`seed: ${n.restaurants} restaurants, ${n.dishes} dishes`))
+    seed().then((n) => console.log(`seed: ${n.restaurants} restaurants, ${n.dishes} dishes, ${n.users} demo users`))
       .catch((e) => { console.error("seed failed:", e.message); process.exit(soft ? 0 : 1); });
   }
 }

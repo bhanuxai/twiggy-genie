@@ -48,7 +48,15 @@ Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_or
 
 ## Test logins
 
-_Added once the live link is up._
+Sign in at https://twiggy-genie-mauve.vercel.app with any of these. The password for all three is `twiggy-demo-2026`.
+
+| Email | Profile | Try asking Genie |
+|---|---|---|
+| `veg.demo@example.com` | Veg, peanut allergy, Bengaluru, budget ₹300 | "something spicy with peanuts" (refuses peanuts, offers a safe dish) |
+| `nonveg.demo@example.com` | Non-veg, no allergies, Mumbai, budget ₹600 | "chicken biryani for two" |
+| `jain.demo@example.com` | Jain, gluten-free, Hyderabad, budget ₹400 | "a light lunch" (only Jain-friendly, gluten-free dishes) |
+
+These are shared accounts. `npm run db:seed`, which runs on every deploy, recreates them and resets their password and profile.
 
 ## Feature status
 
@@ -90,7 +98,14 @@ Run `npm run eval` (set `LIMIT=25` for the minimum). It is resumable if the mode
 Each request is one turn, so multi-turn edits are covered by unit tests, not by this score.
 
 <!-- eval:start -->
-Not run yet.
+| Metric | Value |
+|---|---|
+| Requests run | 40 of 40 |
+| Task success | 38 (95%) |
+| Constraint violations | 0 |
+| Average tool calls | 1.4 |
+| Average latency | 2.1 s |
+| Average cost per request | $0.00107 (list price) |
 <!-- eval:end -->
 
 ## AI usage log
