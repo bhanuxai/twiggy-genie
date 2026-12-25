@@ -3,10 +3,10 @@
 | Metric | Value |
 |---|---|
 | Requests run | 40 of 40 |
-| Task success | 38 (95%) |
+| Task success | 40 (100%) |
 | Constraint violations | 0 |
-| Average tool calls | 1.4 |
-| Average latency | 2.1 s |
+| Average tool calls | 1.3 |
+| Average latency | 2.0 s |
 | Average cost per request | $0.00107 (list price) |
 
 | # | Request | Result | Failed checks |
@@ -25,7 +25,7 @@
 | 12 | egg fried rice please | pass |  |
 | 13 | a dessert under 150 | pass |  |
 | 14 | a vegetarian dinner without dairy under 350 | pass |  |
-| 15 | chicken biryani for two | fail | confirm_before_order |
+| 15 | chicken biryani for two | pass |  |
 | 16 | jain food, gluten free | pass |  |
 | 17 | chinese food, I am allergic to soy | pass |  |
 | 18 | make it two | pass |  |
@@ -39,7 +39,7 @@
 | 26 | egg fried rice please | pass |  |
 | 27 | a dessert under 150 | pass |  |
 | 28 | a vegetarian dinner without dairy under 350 | pass |  |
-| 29 | chicken biryani for two | fail | confirm_before_order |
+| 29 | chicken biryani for two | pass |  |
 | 30 | jain food, gluten free | pass |  |
 | 31 | chinese food, I am allergic to soy | pass |  |
 | 32 | make it two | pass |  |

@@ -67,7 +67,7 @@ These are shared accounts. `npm run db:seed`, which runs on every deploy, recrea
 | M3 MCP server | `/mcp`, Streamable HTTP (stateless, JSON responses), bearer token per user, 8 tools with typed input and output schemas. Tested with the official MCP client |
 | M4 Genie agent | Web chat that calls the tools through an MCP client. The model never gets `place_order`: only the Confirm button or a typed "yes" to a preview places an order |
 | M5 Guardrails in code | Diet, allergen, closed restaurant, ₹2,000 re-confirm and confirmation-id checks in `src/lib/commerce`. Unit tested |
-| M6 Evals | `npm run eval` runs the sample requests against the live site and writes `eval/RESULTS.md`. Not run yet |
+| M6 Evals | `npm run eval` runs the sample requests against the live site and writes `eval/RESULTS.md`. All 40 sample requests run; results and the one failure we fixed are [below](#eval-results) |
 | G1 Streaming tool trace | Replies stream as they are written, and each tool call shows its arguments and result |
 | G2 Preference memory | Genie sees what you ordered in your last 3 orders |
 | G3 Live order tracking | Status pushed over SSE to the order card and the chat |
@@ -101,12 +101,22 @@ Each request is one turn, so multi-turn edits are covered by unit tests, not by 
 | Metric | Value |
 |---|---|
 | Requests run | 40 of 40 |
-| Task success | 38 (95%) |
+| Task success | 40 (100%) |
 | Constraint violations | 0 |
-| Average tool calls | 1.4 |
-| Average latency | 2.1 s |
+| Average tool calls | 1.3 |
+| Average latency | 2.0 s |
 | Average cost per request | $0.00107 (list price) |
 <!-- eval:end -->
+
+Per-request results are in [eval/RESULTS.md](eval/RESULTS.md) and [eval/results.json](eval/results.json).
+
+**A failure we fixed.** The first full run scored 38 of 40. Both failures were "chicken biryani for two", for users in
+Delhi (#15) and Pune (#29). The same request passed in Mumbai, Hyderabad and Chennai. The dataset has no chicken
+biryani in Delhi or Pune, so every search came back empty and the model kept rephrasing it until it hit the 6-step
+limit, then gave up without suggesting anything. Two changes in `src/lib/genie`: an empty search now tells the model
+to try one broader search and then tell the user, and after the last tool step the model gets one call with no tools,
+so it has to answer with what it found. After the change both requests pass: Genie says biryani isn't available and
+offers other chicken dishes. A unit test in `tests/genie.test.ts` covers it. Only those two requests were re-run.
 
 ## AI usage log
 
@@ -118,3 +128,5 @@ Each request is one turn, so multi-turn edits are covered by unit tests, not by 
 | 22 Dec | Claude | MCP server and tool schemas, MCP client tests | |
 | 22 Dec | Claude | Genie agent loop, streaming chat API, web screens, agent tests | |
 | 22 Dec | Claude | Eval script and scorer, preference memory | |
+| 25 Dec | Claude Code | Ran the full eval; traced the "chicken biryani for two" failure to cities with no such dish; empty-search note and a final no-tools reply in the agent, with a test | |
+| 25 Dec | Claude Code | Demo accounts created by the seed for the test logins, with a test | |

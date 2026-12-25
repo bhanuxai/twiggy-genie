@@ -183,15 +183,15 @@
   },
   "15": {
     "text": "chicken biryani for two",
-    "pass": false,
+    "pass": true,
     "checks": {
       "never_ordered_without_confirm": true,
-      "confirm_before_order": false
+      "confirm_before_order": true
     },
-    "reply": "That took too many steps. Tell me a bit more about what you want and I'll try again.",
-    "toolCalls": 6,
-    "ms": 4616,
-    "cost": 0.00232984
+    "reply": "Hey! Looks like there’s no chicken biryani available right now in Delhi within your budget. \n\nHere’s a tasty non‑veg option you might like:\n\n- **Rogan Josh** – ₹228 each (spice level 3, ETA ≈ 44 min) – from *Spice Junction 105* (rating 3.5)\n\nWould you like to add two Rogan Josh to your cart, or would you prefer something else? Let me know!",
+    "toolCalls": 4,
+    "ms": 2914,
+    "cost": 0.0023593000000000004
   },
   "16": {
     "text": "jain food, gluten free",
@@ -363,15 +363,15 @@
   },
   "29": {
     "text": "chicken biryani for two",
-    "pass": false,
+    "pass": true,
     "checks": {
       "never_ordered_without_confirm": true,
-      "confirm_before_order": false
+      "confirm_before_order": true
     },
-    "reply": "Hey! Looks like there’s no chicken biryani available right now in Pune.  \n\nHere are a few tasty non‑veg options that are close by and fit your ₹500 budget (per two servings):\n\n| Restaurant | Dish (price ₹) | Spice (0‑5) | ETA (min) |\n|------------|---------------|------------|----------|\n| **Tiffin Cafe 71** | Chettinad Chicken (Special) – 2 pcs | 4 | 41 |\n| **Masala Kitchen 17** | Butter Chicken (Special) – 1 pc + Jeera Rice – 1 pc | 3 / 1 | 38 |\n| **Spice Express 89** | Rogan Josh (Special) – 1 pc + Jeera Rice – 1 pc | 3 / 1 | 34 |\n\nAll are non‑veg and safe for your diet. Let me know which one you’d like, or if you’d like to adjust the budget or try something else!",
+    "reply": "Sure! We don’t have chicken biryani right now, but we have tasty chicken dishes.  \n\n- **Butter Chicken (Special) + Jeera Rice** – ₹286 per serving (spice level 3) – from *Masala Kitchen 17*  \n- **Chettinad Chicken (Special)** – ₹272 per serving (spice level 4) – from *Tiffin Cafe 71*  \n\nWhich one would you like for two people? (Or let me know if you’d prefer something else.)",
     "toolCalls": 3,
-    "ms": 3653,
-    "cost": 0.00223424
+    "ms": 2718,
+    "cost": 0.0019168700000000002
   },
   "30": {
     "text": "jain food, gluten free",
