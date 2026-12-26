@@ -132,3 +132,5 @@ offers other chicken dishes. A unit test in `tests/genie.test.ts` covers it. Onl
 | 22 Dec | Claude | Eval script and scorer, preference memory | |
 | 25 Dec | Claude Code | Ran the full eval; traced the "chicken biryani for two" failure to cities with no such dish; empty-search note and a final no-tools reply in the agent, with a test | |
 | 25 Dec | Claude Code | Demo accounts created by the seed for the test logins, with a test | |
+| 25 Dec | Claude Code | Voice ordering (Web Speech API, speech in and out) and `speakable()` with tests | |
+| 26 Dec | Claude Code | Prompt fixes found in a live check: English unless the user writes Hinglish, Hinglish in English letters, always call preview_order before asking for yes | |
