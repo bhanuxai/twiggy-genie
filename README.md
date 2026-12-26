@@ -9,6 +9,9 @@ Three pieces in one Next.js app:
 
 **Live:** https://twiggy-genie-mauve.vercel.app
 
+**Try it:** log in with `veg.demo@example.com` / `twiggy-demo-2026` (two more accounts under [Test logins](#test-logins)), or sign up with any email. For MCP clients and automated tests, get a token from `POST /api/eval/token` ([how](#getting-a-test-token)).
+
+
 ## Setup
 
 ```bash
